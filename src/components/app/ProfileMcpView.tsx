@@ -250,7 +250,7 @@ export function ProfileMcpView() {
             </Panel>
           ) : null}
 
-          <Panel delay={4} title={t("mcpSnippetTitle")} support={t("mcpSnippetSupport")}>
+          <Panel delay={2} title={t("mcpSnippetTitle")} support={t("mcpSnippetSupport")}>
             <pre
               className={styles.mono}
               style={{
@@ -273,7 +273,7 @@ export function ProfileMcpView() {
             </div>
           </Panel>
 
-          <Panel delay={5} title={t("mcpListTitle")} support={t("mcpListSupport")}>
+          <Panel delay={3} title={t("mcpListTitle")} support={t("mcpListSupport")}>
             {tokens.length === 0 ? (
               <p className={styles.empty}>{t("mcpNoTokens")}</p>
             ) : (
