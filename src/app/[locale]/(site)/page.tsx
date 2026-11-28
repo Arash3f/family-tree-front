@@ -7,6 +7,7 @@ import { CallToAction } from "@/components/landing/CallToAction";
 import { Faq } from "@/components/landing/Faq";
 import { Features } from "@/components/landing/Features";
 import { KinshipTeaser } from "@/components/landing/KinshipTeaser";
+import { McpTeaser } from "@/components/landing/McpTeaser";
 import { Hero } from "@/components/landing/Hero";
 import { Updates } from "@/components/landing/Updates";
 import {
@@ -136,6 +137,7 @@ export default async function HomePage({ params }: Props) {
         <Hero />
         <Features />
         <KinshipTeaser />
+        <McpTeaser />
         <Updates />
         <Suspense fallback={null}>
           <Architecture />

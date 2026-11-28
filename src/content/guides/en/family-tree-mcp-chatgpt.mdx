@@ -1,0 +1,66 @@
+---
+title: "Connect your family tree to ChatGPT with MCP"
+description: "How to link Family Tree to ChatGPT through the Model Context Protocol so you can ask about real people and kinship paths — read-only and scoped to your account."
+date: "2026-11-28"
+keywords: ["MCP", "ChatGPT", "family tree", "AI", "Model Context Protocol"]
+locale: "en"
+translationOf: "family-tree-mcp-chatgpt"
+readingMinutes: 7
+---
+
+Once your tree lives in Family Tree, you should not need to paste spreadsheets or screenshots into ChatGPT for every question. With **MCP** (Model Context Protocol), an assistant can connect to *your* trees—with your approval—search people, and read real kinship paths from the data you already stored.
+
+This guide covers what MCP is, what you can ask, how to connect, and how privacy is scoped.
+
+## What MCP is
+
+MCP is a standard for plugging real tools and data into AI assistants. Instead of guessing from memory, the model calls your approved tools and summarizes the results for you.
+
+For Family Tree, the MCP server sits on **your** account: it only sees trees you can access, and the tools are **read-only** today (chat cannot add or delete people).
+
+## What you can ask
+
+Useful prompts:
+
+- “Find people whose name includes *Reza* in my family tree.”
+- “How are Ali and Maryam related?”
+- “List parents and children for this person.”
+- “Which trees can I access?”
+
+Answers come from what is recorded in the tree. If something is missing, the assistant should not invent it.
+
+## Connect from ChatGPT (OAuth)
+
+1. Sign in to Family Tree and open **Profile → AI connection (MCP)** for the server URL shown in the panel.
+2. In ChatGPT, create a custom **MCP / connector** and paste that server URL.
+3. Choose **OAuth**. Your browser opens Family Tree’s consent page—sign in and approve read access.
+4. After you return to ChatGPT, the family-tree tools are available.
+
+Scope: `family-tree:read` — read only.
+
+## Personal tokens (Cursor and similar clients)
+
+If your client accepts a Bearer token:
+
+1. In **Profile → AI connection (MCP)**, mint a personal token (`ftmcp_…`).
+2. Copy it once and treat it like a password.
+3. In the client’s MCP settings, set the server URL and `Authorization: Bearer …`.
+
+Do not paste tokens into public chats. Revoke a leaked token from the same profile page.
+
+## Privacy and safety
+
+- Tools only see trees your account may view.
+- User-facing answers focus on **names and relationships**; technical ids are for follow-up tool calls and should not clutter the chat reply.
+- The connection is for questions and discovery, not for editing the tree from chat.
+- You can revoke OAuth consent or personal tokens whenever you want.
+
+## Tips for better answers
+
+- Prefer distinctive full names; if several people share a name, say which one you mean.
+- Start with which tree, then drill into people.
+- Dates and kinship are only as good as what you recorded—MCP is not a civil registry, and it should not be a guessing game either.
+
+## Get started
+
+If you do not have an account yet, [register](/register) and build a tree. After sign-in, open [MCP settings in your profile](/dashboard/profile/mcp), connect ChatGPT, and ask the same questions you would ask a relative who knows the family—this time with a clear source of truth.

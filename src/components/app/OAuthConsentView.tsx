@@ -20,26 +20,31 @@ export function OAuthConsentView() {
 
   const [detail, setDetail] = useState<OAuthConsentRequest | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(Boolean(requestId));
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (!requestId) {
-      setError(t("missingRequest"));
-      setLoading(false);
-      return;
-    }
+    if (!requestId) return;
+    let cancelled = false;
     void (async () => {
+      await Promise.resolve();
+      if (cancelled) return;
       setLoading(true);
       setError(null);
       try {
-        setDetail(await fetchOAuthConsentRequest(requestId));
+        const next = await fetchOAuthConsentRequest(requestId);
+        if (!cancelled) setDetail(next);
       } catch (err) {
-        setError(err instanceof AuthApiError ? err.message : t("loadError"));
+        if (!cancelled) {
+          setError(err instanceof AuthApiError ? err.message : t("loadError"));
+        }
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     })();
+    return () => {
+      cancelled = true;
+    };
   }, [requestId, t]);
 
   const decide = async (approve: boolean) => {
@@ -54,6 +59,15 @@ export function OAuthConsentView() {
       setBusy(false);
     }
   };
+
+  if (!requestId) {
+    return (
+      <Page>
+        <PageHeader title={t("title")} support={t("support")} />
+        <Alert tone="error">{t("missingRequest")}</Alert>
+      </Page>
+    );
+  }
 
   return (
     <Page>

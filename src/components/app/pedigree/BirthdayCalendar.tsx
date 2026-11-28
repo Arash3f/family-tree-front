@@ -4,6 +4,7 @@ import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { useLocale, useTranslations } from "next-intl";
 import {
+  HiOutlineArrowDownTray,
   HiOutlineCalendarDays,
   HiOutlineChevronLeft,
   HiOutlineChevronRight,
@@ -21,6 +22,11 @@ import { resolvePersonPhotoUrl } from "@/lib/media";
 import { gregorianToJalali, parseIsoDate } from "@/lib/pedigree/dates";
 import { personDisplayName } from "@/lib/pedigree/layout";
 import { useFocusTrap, useScrollLock } from "@/components/ui/useFocusTrap";
+import { buildExportBasename } from "@/lib/pedigree/download";
+import {
+  BirthdayMonthExport,
+  type BirthdayExportCell,
+} from "./BirthdayMonthExport";
 import styles from "./BirthdayCalendar.module.css";
 
 type BirthdayEntry = {
@@ -205,7 +211,10 @@ export function BirthdayCalendarButton({
   const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
   const [cursor, setCursor] = useState(() => makeCursor(isFa));
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
+  const [exportReady, setExportReady] = useState(false);
   const dialogRef = useRef<HTMLDivElement>(null);
+  const exportRef = useRef<HTMLDivElement>(null);
 
   useScrollLock(open);
   useFocusTrap(dialogRef, open, () => setOpen(false));
@@ -275,7 +284,7 @@ export function BirthdayCalendarButton({
     [cursor, today, selectedDay, byDay],
   );
 
-  const monthTitle = cursor.month.name;
+  const monthTitle = `${cursor.month.name} ${formatLocaleDigits(cursor.year, locale)}`;
 
   const close = () => setOpen(false);
   const toggleOpen = () => setOpen(!open);
@@ -288,6 +297,56 @@ export function BirthdayCalendarButton({
   const selectPerson = (personId: string) => {
     onSelectPerson(personId);
     close();
+  };
+
+  const exportCells: BirthdayExportCell[] = useMemo(
+    () =>
+      cells.map((cell) => ({
+        day: cell.day,
+        hits: cell.hits,
+      })),
+    [cells],
+  );
+
+  const exportMonthPng = async () => {
+    if (!canViewBirthDate || exporting) return;
+    setExporting(true);
+    setExportReady(true);
+    try {
+      // Wait for React to commit the off-screen export portal, then paint.
+      await new Promise<void>((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+      });
+      // One more tick: portal + CSS layout after setState.
+      await new Promise<void>((resolve) => {
+        window.setTimeout(resolve, 0);
+      });
+      const node = exportRef.current;
+      if (!node) throw new Error("birthday-export-missing");
+      const {
+        captureElementPng,
+        replaceBrokenImagesWithInitials,
+        waitForElementImages,
+      } = await import("@/lib/pedigree/export-image");
+      const { downloadDataUrl } = await import("@/lib/pedigree/download");
+      await waitForElementImages(node);
+      // Signed photo URLs break when cache-busted; missing MinIO objects also
+      // make html-to-image abort — fall back to letter avatars instead.
+      replaceBrokenImagesWithInitials(node);
+      const dataUrl = await captureElementPng(node, "#f7f4ef", {
+        cacheBust: false,
+      });
+      const basename = buildExportBasename(
+        ["birthdays", String(cursor.year), String(cursor.month.number)],
+        "birthdays",
+      );
+      downloadDataUrl(dataUrl, `${basename}.png`);
+    } catch (error) {
+      console.error("birthday-export-failed", error);
+    } finally {
+      setExportReady(false);
+      setExporting(false);
+    }
   };
 
   const dialog =
@@ -331,7 +390,18 @@ export function BirthdayCalendarButton({
                     >
                       <HiOutlineLockClosed aria-hidden />
                     </span>
-                  ) : null}
+                  ) : (
+                    <button
+                      type="button"
+                      className={styles.closeBtn}
+                      aria-label={t("birthdayExport")}
+                      title={t("birthdayExportHint")}
+                      disabled={exporting}
+                      onClick={() => void exportMonthPng()}
+                    >
+                      <HiOutlineArrowDownTray aria-hidden />
+                    </button>
+                  )}
                   <button
                     type="button"
                     className={styles.closeBtn}
@@ -583,6 +653,29 @@ export function BirthdayCalendarButton({
         </button>
       )}
       {dialog}
+      {exportReady
+        ? createPortal(
+            <div className={styles.exportHost} aria-hidden>
+              <div ref={exportRef}>
+                <BirthdayMonthExport
+                  title={t("birthdayCalendar")}
+                  monthTitle={monthTitle}
+                  listHeading={t("birthdayThisMonth")}
+                  emptyLabel={t("birthdayEmpty")}
+                  weekLabels={labels}
+                  cells={exportCells}
+                  entries={monthEntries}
+                  isFa={isFa}
+                  locale={locale}
+                  formatMonthDay={(month, day) =>
+                    formatMonthDay(month, day, isFa)
+                  }
+                />
+              </div>
+            </div>,
+            document.body,
+          )
+        : null}
     </div>
   );
 }

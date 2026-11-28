@@ -94,8 +94,35 @@ export function ProfileMcpView() {
   }, [t]);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    let cancelled = false;
+    void (async () => {
+      await Promise.resolve();
+      if (cancelled) return;
+      setLoading(true);
+      setError(null);
+      try {
+        const nextStatus = await fetchMcpStatus();
+        if (cancelled) return;
+        setStatus(nextStatus);
+        if (nextStatus.enabled) {
+          setTokens(await fetchMcpTokens());
+        } else {
+          setTokens([]);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(
+            err instanceof AuthApiError ? err.message : t("mcpLoadError"),
+          );
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [t]);
 
   const handleCreate = async () => {
     setCreating(true);

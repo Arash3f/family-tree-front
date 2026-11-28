@@ -36,9 +36,36 @@ export async function waitForElementImages(root: HTMLElement) {
   );
 }
 
+export type CapturePngOptions = {
+  /**
+   * Append a cache-buster query to every image URL. Breaks signed media URLs
+   * (`/backend/media/…?exp=&sig=`), so keep it off when capturing trees or
+   * birthday calendars that embed person photos.
+   */
+  cacheBust?: boolean;
+};
+
+/**
+ * Drop photos that never decoded so `html-to-image` does not abort the whole
+ * capture with "Resource not found". Optional `data-initials` on the parent
+ * restores a letter avatar when the `<img>` is removed.
+ */
+export function replaceBrokenImagesWithInitials(root: HTMLElement) {
+  for (const image of [...root.querySelectorAll("img")]) {
+    if (image.complete && image.naturalWidth > 0) continue;
+    const parent = image.parentElement;
+    const initials = parent?.getAttribute("data-initials")?.trim();
+    image.remove();
+    if (parent && initials && !parent.textContent?.trim()) {
+      parent.textContent = initials;
+    }
+  }
+}
+
 export async function captureElementPng(
   element: HTMLElement,
   backgroundColor: string,
+  options: CapturePngOptions = {},
 ): Promise<string> {
   const width = Math.max(MIN_EDGE, Math.ceil(element.scrollWidth));
   const height = Math.max(MIN_EDGE, Math.ceil(element.scrollHeight));
@@ -47,10 +74,12 @@ export async function captureElementPng(
     Math.max(width, height) * ratio <= PNG_MAX_SIDE;
   // Prefer the sharpest ratio the budget allows; 3x is retina-crisp on paper.
   const pixelRatio = fits(3) ? 3 : fits(2) ? 2 : 1;
+  // Default stays true for the poster path (unchanged callers).
+  const cacheBust = options.cacheBust ?? true;
 
   return toPng(element, {
     backgroundColor,
-    cacheBust: true,
+    cacheBust,
     pixelRatio,
     width,
     height,

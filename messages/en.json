@@ -1436,6 +1436,8 @@
     "birthdayThisMonth": "Birthdays this month",
     "birthdayOnDay": "Birthdays on this day",
     "birthdayEmpty": "No birthdays in this range.",
+    "birthdayExport": "Export month image",
+    "birthdayExportHint": "Download this month’s calendar and birthday list",
     "descendantsTitle": "Descendants",
     "descendantsTotal": "{total} in total",
     "descendantsEmpty": "No descendants recorded.",
@@ -1721,5 +1723,10 @@
     "title": "What do you call your father's brother's son?",
     "body": "Build any relation step by step and see its name in English and Persian — paternal uncle's son is پسرعمو. Free, no account needed.",
     "cta": "Try the kinship tool"
+  },
+  "mcpTeaser": {
+    "title": "Ask ChatGPT about your family tree",
+    "body": "With MCP connected, an AI assistant can look up people in your tree and read real kinship paths — no spreadsheet paste. Read-only, and limited to your account.",
+    "cta": "MCP setup guide"
   }
 }
